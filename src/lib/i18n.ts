@@ -4,7 +4,7 @@ export type Lang = "vi" | "en";
 
 export const T = {
   vi: {
-    title: "Đặt chuyến xe",
+    title: "Đặt chuyến đi",
     hello: (n: string) => `Chào ${n},`,
     s1: "Chuyến đi",
     oneway: "Một chiều",
@@ -82,6 +82,20 @@ export const T = {
     code: "Mã đặt chỗ",
     help: "Cần giúp? Gọi hoặc nhắn",
     newBooking: "Đặt chuyến khác",
+    panel: {
+      aria: "Về DiXe",
+      eyebrow: "Xe riêng · Orange County",
+      lead: "Tài xế nói tiếng Việt đưa đón bạn đúng giờ, kín đáo, từ sân bay đến mọi cuộc hẹn.",
+      points: [
+        { title: "Tài xế song ngữ đã kiểm tra", text: "Nói tiếng Việt và tiếng Anh, lý lịch được kiểm tra." },
+        { title: "Giá trọn gói, không tăng giá", text: "Đã gồm phí cầu đường, đỗ xe sân bay và tiền tip." },
+        { title: "Riêng tư và kín đáo", text: "Một tài xế, một chuyến, chỉ dành cho bạn." },
+      ],
+      contact: "Gọi hoặc nhắn tin",
+      call: "Gọi ngay",
+      text: "Nhắn tin",
+      area: "Orange County · Los Angeles · San Diego · Las Vegas",
+    },
   },
   en: {
     title: "Book your ride",
@@ -162,6 +176,20 @@ export const T = {
     code: "Booking code",
     help: "Need help? Call or text",
     newBooking: "Book another ride",
+    panel: {
+      aria: "About DiXe",
+      eyebrow: "Private car · Orange County",
+      lead: "Vietnamese-speaking chauffeurs who are on time and discreet, from the airport to every appointment.",
+      points: [
+        { title: "Vetted bilingual chauffeurs", text: "Vietnamese and English speaking, background-checked." },
+        { title: "Flat all-in prices, no surge", text: "Tolls, airport parking and gratuity included." },
+        { title: "Private and discreet", text: "One driver, one trip, just for you." },
+      ],
+      contact: "Call or text",
+      call: "Call now",
+      text: "Send a text",
+      area: "Orange County · Los Angeles · San Diego · Las Vegas",
+    },
   },
 };
 

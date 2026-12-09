@@ -1,9 +1,8 @@
 // PayView.tsx — src/app/pay/[code]/PayView.tsx
 "use client";
 import { useState } from "react";
-import Header from "@/components/Header";
+import Shell from "@/components/Shell";
 import PaymentPanel from "@/components/PaymentPanel";
-import { BUSINESS } from "@/config/business";
 import { T, type Lang } from "@/lib/i18n";
 
 export default function PayView(props: {
@@ -20,9 +19,7 @@ export default function PayView(props: {
   const payable = props.status === "awaiting_payment" && props.total;
   const paid = ["paid", "confirmed", "completed"].includes(props.status);
   return (
-    <div className="wrap">
-      <Header lang={lang} onLang={setLang} title={paid ? t.paidTitle : t.payTitle} />
-      <main className="body">
+    <Shell lang={lang} onLang={setLang} title={paid ? t.paidTitle : t.payTitle}>
         <section className="card">
           <div className="line"><span>{t.code}</span><b style={{ color: "var(--ink)" }}>{props.code}</b></div>
           <p className="note">{props.summary}</p>
@@ -35,8 +32,6 @@ export default function PayView(props: {
             <p className="note" style={{ fontSize: 15 }}>{paid ? t.paidText : t.quoteText}</p>
           </section>
         )}
-      </main>
-      <footer className="foot">{BUSINESS.name} · {t.help} <a href={`tel:${BUSINESS.phone}`}>{BUSINESS.phoneDisplay}</a></footer>
-    </div>
+    </Shell>
   );
 }

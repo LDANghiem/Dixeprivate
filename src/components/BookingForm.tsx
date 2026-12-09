@@ -6,7 +6,7 @@ import { BUSINESS, DESTINATIONS, POLICY, PRICING, VEHICLES, type VehicleId } fro
 import { T, type Lang } from "@/lib/i18n";
 import { calculatePrice, money, type PriceResult, type TripType } from "@/lib/pricing";
 import { hasNotice, localNow } from "@/lib/time";
-import Header from "./Header";
+import Shell from "./Shell";
 import AddressInput from "./AddressInput";
 import PaymentPanel from "./PaymentPanel";
 
@@ -136,9 +136,7 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
 
   if (result) {
     return (
-      <div className="wrap">
-        <Header lang={lang} onLang={setLang} title={result.status === "quote_requested" ? t.quoteTitle : t.payTitle} hello={hello} />
-        <main className="body">
+      <Shell lang={lang} onLang={setLang} title={result.status === "quote_requested" ? t.quoteTitle : t.payTitle} hello={hello}>
           {result.status === "quote_requested" ? (
             <section className="card done">
               <span className="tick" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0F5E57" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg></span>
@@ -150,16 +148,12 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
             <PaymentPanel lang={lang} code={result.code} total={result.total ?? 0} initial={result.payment} cardEnabled={cardEnabled} />
           )}
           <a className="btn ghost" href="/">{t.newBooking}</a>
-        </main>
-        <Footer lang={lang} />
-      </div>
+      </Shell>
     );
   }
 
   return (
-    <div className="wrap">
-      <Header lang={lang} onLang={setLang} title={t.title} hello={hello} />
-      <main className="body">
+    <Shell lang={lang} onLang={setLang} title={t.title} hello={hello}>
         {/* 1 · Trip */}
         <section className="card">
           <h2><span className="num">1</span>{t.s1}</h2>
@@ -286,17 +280,7 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
         <button type="button" className="btn" onClick={submit} disabled={busy}>
           {busy ? t.submitting : price.kind === "price" ? t.submitPay(money(price.total)) : t.submitQuote}
         </button>
-      </main>
-      <Footer lang={lang} />
-    </div>
+    </Shell>
   );
 }
 
-function Footer({ lang }: { lang: Lang }) {
-  return (
-    <footer className="foot">
-      {BUSINESS.name} · {T[lang].help} <a href={`tel:${BUSINESS.phone}`}>{BUSINESS.phoneDisplay}</a>
-      {BUSINESS.zaloPhone ? <> · <a href={`https://zalo.me/${BUSINESS.zaloPhone}`} target="_blank" rel="noopener">Zalo</a></> : null}
-    </footer>
-  );
-}
