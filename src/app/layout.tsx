@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "DiXe · Đi xe riêng. Trọn đường an tâm.",
   description: "DiXe — xe riêng với tài xế nói tiếng Việt tại Orange County và khắp California. Private rides with Vietnamese-speaking chauffeurs.",
   applicationName: "DiXe",
+  appleWebApp: { capable: true, title: "DiXe", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0d1b1e" };

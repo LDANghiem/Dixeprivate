@@ -120,3 +120,18 @@ textarea.in { height: 84px; padding: 10px 12px; resize: vertical; }
 .bp-actions a { font-weight: 600; font-size: 15px; color: var(--teal); text-decoration: none; padding: 6px 0; }
 .bp-actions a:hover { text-decoration: underline; }
 .bp-area { margin: 0; font-size: 13px; color: var(--muted); }
+
+/* Install-to-home-screen card */
+.install-wrap { padding: 0 16px; }
+.install-wrap:empty { display: none; }
+.install { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #e6dfd1; border-radius: 14px; padding: 12px 12px 12px 14px; margin-bottom: 8px; }
+.install img { border-radius: 10px; flex: none; }
+.install-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.install-txt b { font-size: 15px; color: var(--ink); }
+.install-txt span { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.install-x { flex: none; width: 36px; height: 36px; border: 0; background: none; font-size: 22px; color: var(--muted); cursor: pointer; border-radius: 8px; }
+.install-x:hover { background: var(--soft); }
+@media (min-width: 960px) { .install-wrap { padding: 0; } }
+/* Admin QR */
+.qrbox { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.qrbox img { width: 168px; height: 168px; border: 1px solid var(--soft); border-radius: 12px; background: #fff; }

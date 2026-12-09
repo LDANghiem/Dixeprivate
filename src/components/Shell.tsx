@@ -4,6 +4,7 @@
 import { BUSINESS } from "@/config/business";
 import { T, type Lang } from "@/lib/i18n";
 import Header from "./Header";
+import InstallPrompt from "./InstallPrompt";
 
 const Diamond = () => (
   <svg className="dia" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0.5L13.5 7L7 13.5L0.5 7Z" fill="#C6A15B" /></svg>
@@ -64,6 +65,7 @@ export default function Shell({
         <div className="col">
           <h1 className="col-title">{title}</h1>
           <main className="body">{children}</main>
+          <div className="install-wrap"><InstallPrompt lang={lang} /></div>
           <footer className="foot">
             {BUSINESS.name} · {t.help} <a href={`tel:${BUSINESS.phone}`}>{BUSINESS.phoneDisplay}</a>
             {BUSINESS.zaloPhone ? <> · <a href={`https://zalo.me/${BUSINESS.zaloPhone}`} target="_blank" rel="noopener">Zalo</a></> : null}

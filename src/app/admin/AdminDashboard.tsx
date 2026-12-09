@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DESTINATIONS, VEHICLES } from "@/config/business";
 import { money } from "@/lib/pricing";
 import type { BookingRow } from "@/lib/bookings";
+import QRCode from "qrcode";
 
 const STATUS_LABEL: Record<BookingRow["status"], string> = {
   quote_requested: "Cần báo giá · Quote needed",
@@ -111,26 +112,45 @@ function BookingCard({ b, onUpdate }: { b: BookingRow; onUpdate: (id: string, bo
   );
 }
 
-/** Builds a personal booking link to text a client. */
+/** Builds a personal booking link for a client: copy it, text it, or show/download a QR code. */
 function LinkMaker() {
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [lang, setLang] = useState("vi");
   const [dest, setDest] = useState("");
   const [car, setCar] = useState("sedan");
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
+  const [qr, setQr] = useState("");
   useEffect(() => { setOrigin(window.location.origin); }, []);
+
   const qs = new URLSearchParams();
   if (name) qs.set("name", name);
   if (lang === "en") qs.set("lang", "en");
   if (dest) qs.set("dest", dest);
   if (car !== "sedan") qs.set("car", car);
   const url = `${origin}/${qs.toString() ? "?" + qs.toString() : ""}`;
+
+  useEffect(() => {
+    if (!origin) return;
+    QRCode.toDataURL(url, { width: 600, margin: 2, color: { dark: "#0d1b1e", light: "#ffffff" } }).then(setQr).catch(() => setQr(""));
+  }, [url, origin]);
+
+  const greeting = name ? (lang === "en" ? `Hi ${name}, ` : `Chào ${name}, `) : "";
+  const message =
+    lang === "en"
+      ? `${greeting}book your private ride with DiXe here: ${url}\nTip: add it to your home screen to book faster next time.`
+      : `${greeting}anh/chị đặt xe riêng DiXe tại đây: ${url}\nMẹo: thêm vào màn hình chính để lần sau đặt nhanh hơn.`;
+  const digits = phone.replace(/\D/g, "");
+  const smsTo = digits.length === 10 ? "+1" + digits : digits ? "+" + digits : "";
+  const smsHref = `sms:${smsTo}?&body=${encodeURIComponent(message)}`;
+
   return (
     <details className="card" style={{ marginBottom: 16 }}>
-      <summary style={{ fontWeight: 700, cursor: "pointer" }}>Tạo link cho khách · Make a client link</summary>
+      <summary style={{ fontWeight: 700, cursor: "pointer" }}>Gửi link / QR cho khách · Send a client link or QR</summary>
       <div className="acts">
         <input className="in" placeholder="Tên khách · Name" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="in" type="tel" placeholder="SĐT khách · Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
         <select className="in" value={lang} onChange={(e) => setLang(e.target.value)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
         <select className="in" style={{ width: 180 }} value={dest} onChange={(e) => setDest(e.target.value)}>
           <option value="">— Điểm đến · Destination —</option>
@@ -139,9 +159,22 @@ function LinkMaker() {
         <select className="in" value={car} onChange={(e) => setCar(e.target.value)}>{VEHICLES.map((v) => <option key={v.id} value={v.id}>{v.en}</option>)}</select>
       </div>
       <code style={{ overflowWrap: "anywhere", fontSize: 13 }}>{url}</code>
-      <button className="btn sm" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ } }}>
-        {copied ? "Đã chép · Copied" : "Chép link · Copy link"}
-      </button>
+      <div className="acts">
+        <a className="btn sm" href={smsHref}>Nhắn tin cho khách · Text this link</a>
+        <button className="btn ghost sm" onClick={async () => { try { await navigator.clipboard.writeText(message); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ } }}>
+          {copied ? "Đã chép · Copied" : "Chép tin nhắn · Copy message"}
+        </button>
+      </div>
+      {qr && (
+        <div className="qrbox">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qr} alt="QR code for this booking link" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <p className="note" style={{ maxWidth: 320 }}>Khách quét mã bằng camera điện thoại để mở trang đặt xe. · The client scans this with their phone camera to open the booking page.</p>
+            <a className="btn ghost sm" href={qr} download={`dixe-qr${name ? "-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : ""}.png`}>Tải mã QR · Download QR</a>
+          </div>
+        </div>
+      )}
     </details>
   );
 }

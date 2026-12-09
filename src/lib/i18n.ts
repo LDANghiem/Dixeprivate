@@ -82,6 +82,13 @@ export const T = {
     code: "Mã đặt chỗ",
     help: "Cần giúp? Gọi hoặc nhắn",
     newBooking: "Đặt chuyến khác",
+    install: {
+      title: "Cài DiXe lên điện thoại",
+      android: "Đặt xe nhanh hơn lần sau, ngay từ màn hình chính.",
+      ios: "Bấm nút Chia sẻ (ô vuông có mũi tên) rồi chọn \u201cThêm vào MH chính\u201d.",
+      button: "Cài đặt",
+      close: "Đóng",
+    },
     panel: {
       aria: "Về DiXe",
       eyebrow: "Xe riêng · Orange County",
@@ -176,6 +183,13 @@ export const T = {
     code: "Booking code",
     help: "Need help? Call or text",
     newBooking: "Book another ride",
+    install: {
+      title: "Add DiXe to your phone",
+      android: "Book faster next time, right from your home screen.",
+      ios: "Tap the Share button (square with an arrow), then \u201cAdd to Home Screen\u201d.",
+      button: "Install",
+      close: "Close",
+    },
     panel: {
       aria: "About DiXe",
       eyebrow: "Private car · Orange County",
