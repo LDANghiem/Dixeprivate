@@ -150,3 +150,81 @@ textarea.in { height: 84px; padding: 10px 12px; resize: vertical; }
 .slot:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
 @media (min-width: 420px) { .slots-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .chip-other { border-style: dashed; }
+
+/* ==========================================================================
+   DiXe "quiet luxury" theme — overrides the base styles above.
+   Warm ivory, ink black, champagne gold hairlines, serif display type.
+   ========================================================================== */
+:root {
+  --ink: #161615; --ink2: #3b3a36; --muted: #6a6862; --line: #e2dbce; --soft: #eee8dc;
+  --bg: #f6f2ea; --dark: #0f1413; --teal: #161615; --tealSoft: #f6f2ea; --mint: #c6a15b;
+  --gold: #c6a15b; --goldText: #7a5c2e; --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --warn: #faf5ea; --warnLine: #e8d9b8; --warnInk: #5a4520;
+}
+html, body, .shell { background: var(--bg); }
+body { color: var(--ink); }
+a { color: var(--goldText); }
+
+/* Header: ink band with a champagne hairline */
+.hdr { background: var(--dark); border-bottom: 1px solid rgba(198, 161, 91, 0.45); }
+.lang { border-color: rgba(198, 161, 91, 0.45); }
+.lang button { color: #d9d3c7; font-weight: 500; letter-spacing: 0.04em; }
+.lang button.on { background: #f6f2ea; color: var(--dark); }
+.hello, .sub { color: #cfc8bb; }
+
+/* Serif display type for titles and prices */
+.hdr h1, .col-title, .bp-title, .done h2, .total span, .amt b, .bp-phone {
+  font-family: var(--serif); font-weight: 600; letter-spacing: 0;
+  font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1;
+}
+.hdr h1 { font-size: 34px; line-height: 1.1; }
+.col-title { font-size: 40px; line-height: 1.1; font-weight: 600; }
+.total span { font-size: 40px; }
+.bp-phone { font-size: 34px; }
+
+/* Brand panel */
+.bp-eyebrow { color: var(--goldText); font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+.bp-title { font-size: clamp(40px, 4.2vw, 58px); line-height: 1.02; font-weight: 500; color: var(--ink); }
+.bp-lead { color: var(--ink2); font-weight: 400; }
+.bp-list b { font-weight: 600; }
+.bp-contact { border: 1px solid var(--line); border-top: 2px solid var(--gold); border-radius: 4px; }
+.bp-actions a { color: var(--goldText); }
+.bp-area { letter-spacing: 0.04em; }
+
+/* Cards: flatter, finer, more air */
+.card { border-radius: 8px; border: 1px solid var(--line); padding: 22px; gap: 16px; box-shadow: 0 1px 2px rgba(22, 22, 21, 0.03); }
+.card h2 { font-size: 15px; font-weight: 600; letter-spacing: 0.01em; gap: 10px; }
+.num { width: auto; height: auto; background: none; color: var(--goldText); font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1; font-feature-settings: "lnum" 1; }
+
+/* Labels and fields */
+.f, .lbl { font-weight: 500; color: var(--ink2); }
+.in { border-radius: 6px; border-color: var(--line); background: #fffdf9; }
+.in:focus, .chip:focus-visible, .opt:focus-visible, .btn:focus-visible, .slot:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+/* Choices: selected = ink outline on ivory (no bright colour) */
+.chip, .slot { border-radius: 6px; font-weight: 500; border-color: var(--line); background: #fffdf9; }
+.chip.on, .slot.on { border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink); font-weight: 600; }
+.chip-other { border-style: dashed; border-color: #cdbf9f; }
+.opt { border-radius: 6px; border-color: var(--line); background: #fffdf9; }
+.opt.on { border: 1.5px solid var(--ink); background: var(--bg); }
+.opt b { font-weight: 600; }
+.opt .p { font-family: var(--serif); font-size: 26px; font-weight: 600; font-feature-settings: "lnum" 1; }
+.slot:disabled { background: #f1ede5; color: #b3ada2; border-color: #f1ede5; }
+.slots-picked { color: var(--goldText); }
+.check input { accent-color: var(--ink); }
+
+/* Buttons: ink with ivory text */
+.btn { background: var(--ink); color: #f6f2ea; border-radius: 6px; font-weight: 600; letter-spacing: 0.03em; transition: background 0.15s ease; }
+.btn:hover { background: #2b2b28; }
+.btn.ghost { background: #fffdf9; color: var(--ink); border: 1px solid var(--line); }
+.btn.ghost:hover { background: var(--bg); }
+.link { color: var(--goldText); font-weight: 600; }
+
+/* Price, notes, payment */
+.total { border-top: 1px solid var(--line); }
+.warnbox, .memo { background: var(--warn); border-color: var(--warnLine); color: var(--warnInk); border-radius: 6px; }
+.paybox, .qr, .install, .sugg { border-color: var(--line); border-radius: 6px; }
+.sugg button:hover, .sugg button:focus { background: var(--bg); }
+.tick { background: var(--bg); border: 1px solid var(--gold); }
+.foot { letter-spacing: 0.02em; }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
