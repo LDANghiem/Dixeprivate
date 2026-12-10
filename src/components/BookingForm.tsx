@@ -2,9 +2,11 @@
 // The customer booking page: trip, vehicle, contact, live price, payment.
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { BUSINESS, DESTINATIONS, POLICY, PRICING, VEHICLES, type VehicleId } from "@/config/business";
+import { BUSINESS, DESTINATIONS, POLICY, PRICING, type VehicleId } from "@/config/business";
+import { FLEET, activeVehicles, defaultVehicle, isActiveVehicle, vehicleLabel } from "@/config/fleet";
 import { T, type Lang } from "@/lib/i18n";
-import { calculatePrice, money, type PriceResult, type TripType } from "@/lib/pricing";
+import { calculatePrice, money, OTHER_DESTINATION, type PriceResult, type TripType } from "@/lib/pricing";
+import SlotPicker from "./SlotPicker";
 import { hasNotice, localNow } from "@/lib/time";
 import Shell from "./Shell";
 import AddressInput from "./AddressInput";
@@ -30,11 +32,11 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
   const [dropoff, setDropoff] = useState(initDest?.address ?? prefill.dropoff ?? "");
   const [hours, setHours] = useState(Math.max(PRICING.hourly.minHours, Number(prefill.hours) || PRICING.hourly.minHours));
   const [date, setDate] = useState(prefill.date ?? tomorrow);
-  const [time, setTime] = useState(prefill.time ?? "10:00");
+  const [time, setTime] = useState(prefill.time ?? "");
   const [rDate, setRDate] = useState("");
   const [rTime, setRTime] = useState("");
   const [flight, setFlight] = useState(prefill.flight ?? "");
-  const [car, setCar] = useState<VehicleId>(prefill.car ?? "sedan");
+  const [car, setCar] = useState<VehicleId>(prefill.car && isActiveVehicle(prefill.car) ? prefill.car : defaultVehicle());
   const [pax, setPax] = useState(2);
   const [bags, setBags] = useState(2);
   const [seat, setSeat] = useState(false);
@@ -51,6 +53,7 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [slotKey, setSlotKey] = useState(0);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
@@ -84,17 +87,28 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
     calculatePrice({ tripType: trip, vehicle: v, destinationId: destId, miles, loopMiles, hours, childSeat: withSeat });
   const price = useMemo(() => priceFor(car), [trip, car, destId, miles, loopMiles, hours, seat]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Roughly how long this trip keeps the car busy, so the time list only offers times that fit.
+  const tripMinutes = useMemo(() => {
+    if (trip === "hourly") return Math.max(PRICING.hourly.minHours, hours) * 60;
+    const dest = DESTINATIONS.find((d) => d.id === destId);
+    const loop = loopMiles ?? (miles ? miles * 2 : dest ? dest.miles * 2 : null);
+    if (destId === OTHER_DESTINATION && !loop) return 180;
+    return loop ? Math.max(60, Math.round((loop / FLEET.averageMph) * 60)) : 60;
+  }, [trip, hours, destId, loopMiles, miles]);
+
   function pickDest(id: string) {
-    const d = DESTINATIONS.find((x) => x.id === id)!;
     if (destId === id) { setDestId(null); setDropoff(""); return; }
     setDestId(id);
+    if (id === OTHER_DESTINATION) { setDropoff(""); if (trip === "hourly") setTrip("oneway"); return; }
+    const d = DESTINATIONS.find((x) => x.id === id)!;
     setDropoff(d.address);
     if (trip === "hourly") setTrip("oneway");
   }
 
   function validate(): string {
     if (!pickup.trim() || (trip !== "hourly" && !dropoff.trim())) return t.errAddr;
-    if (!date || !time) return t.errDate;
+    if (!date) return t.errDate;
+    if (!time) return t.errTime;
     if (!hasNotice(date, time, BUSINESS.minNoticeHours)) return t.errSoon(BUSINESS.minNoticeHours);
     if (trip === "roundtrip" && (!rDate || !rTime)) return t.errReturn;
     if (!name.trim() || phone.replace(/\D/g, "").length < 10) return t.errContact;
@@ -118,8 +132,9 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
       });
       const d = await r.json();
       if (!r.ok) {
-        const map: Record<string, string> = { address: t.errAddr, date: t.errDate, too_soon: t.errSoon(BUSINESS.minNoticeHours), return: t.errReturn, contact: t.errContact };
+        const map: Record<string, string> = { slot_taken: t.errTaken, address: t.errAddr, date: t.errDate, too_soon: t.errSoon(BUSINESS.minNoticeHours), return: t.errReturn, contact: t.errContact };
         setErr(map[d.error] ?? t.errServer);
+        if (d.error === "slot_taken") { setTime(""); setSlotKey((k) => k + 1); }
         setBusy(false);
         return;
       }
@@ -169,7 +184,9 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
                 {DESTINATIONS.map((d) => (
                   <button key={d.id} type="button" className={"chip" + (destId === d.id ? " on" : "")} aria-pressed={destId === d.id} onClick={() => pickDest(d.id)}>{d[lang]}</button>
                 ))}
+                <button type="button" className={"chip chip-other" + (destId === OTHER_DESTINATION ? " on" : "")} aria-pressed={destId === OTHER_DESTINATION} onClick={() => pickDest(OTHER_DESTINATION)}>{t.other}</button>
               </div>
+              {destId === OTHER_DESTINATION && <p className="note">{t.otherNote}</p>}
             </div>
           )}
           <AddressInput id="pickup" label={t.pickup} value={pickup} onChange={setPickup} placeholder={t.addrPh} lang={lang} suggest={mapsEnabled} />
@@ -190,7 +207,7 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
               label={t.dropoff}
               value={dropoff}
               onChange={(v) => { setDropoff(v); const d = DESTINATIONS.find((x) => x.id === destId); if (d && v !== d.address) setDestId(null); }}
-              placeholder={t.addrPh}
+              placeholder={destId === OTHER_DESTINATION ? t.otherPh : t.addrPh}
               lang={lang}
               suggest={mapsEnabled}
             />
@@ -201,10 +218,8 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
               <input className="in" type="number" inputMode="numeric" min={PRICING.hourly.minHours} max={16} value={hours} onChange={(e) => setHours(Math.max(PRICING.hourly.minHours, Number(e.target.value) || PRICING.hourly.minHours))} />
             </label>
           )}
-          <div className="row2">
-            <label className="f"><span>{t.date}</span><input className="in" type="date" min={localNow().slice(0, 10)} value={date} onChange={(e) => setDate(e.target.value)} /></label>
-            <label className="f"><span>{t.time}</span><input className="in" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
-          </div>
+          <label className="f"><span>{t.date}</span><input className="in" type="date" min={localNow().slice(0, 10)} value={date} onChange={(e) => setDate(e.target.value)} /></label>
+          <SlotPicker lang={lang} date={date} vehicle={car} value={time} onChange={setTime} refreshKey={slotKey} tripMinutes={tripMinutes} />
           {trip === "roundtrip" && (
             <div className="row2">
               <label className="f"><span>{t.returnDate}</span><input className="in" type="date" min={date} value={rDate} onChange={(e) => setRDate(e.target.value)} /></label>
@@ -217,12 +232,12 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
         {/* 2 · Vehicle */}
         <section className="card">
           <h2><span className="num">2</span>{t.s2}</h2>
-          {VEHICLES.map((v) => {
+          {activeVehicles().map((v) => {
             const p = priceFor(v.id, false);
             const label = trip === "hourly" ? `${money(PRICING.hourly.rate[v.id])}/${lang === "vi" ? "giờ" : "hr"}` : p.kind === "price" ? money(p.total) : "";
             return (
               <button key={v.id} type="button" className={"opt" + (car === v.id ? " on" : "")} aria-pressed={car === v.id} onClick={() => setCar(v.id)}>
-                <span><b>{v[lang]}</b><small>{lang === "vi" ? v.seatsVi : v.seatsEn}</small></span>
+                <span><b>{vehicleLabel(v.id, lang)}</b><small>{lang === "vi" ? v.seatsVi : v.seatsEn}</small></span>
                 <span className="p">{label}</span>
               </button>
             );
@@ -250,7 +265,7 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
           {loadingQuote && price.kind === "quote" ? (
             <p className="note">{t.calculating}</p>
           ) : price.kind === "quote" ? (
-            <div className="warnbox">{t.quoteNeeded}</div>
+            <div className="warnbox">{price.reason === "custom_trip" ? t.customQuote : t.quoteNeeded}</div>
           ) : (
             <>
               {price.lines.map((l) => (

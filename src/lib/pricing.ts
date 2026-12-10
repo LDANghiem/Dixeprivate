@@ -19,7 +19,10 @@ export type PriceLine = { key: string; amount: number; detail?: string };
 
 export type PriceResult =
   | { kind: "price"; total: number; lines: PriceLine[]; method: "flat" | "distance" | "hourly" }
-  | { kind: "quote"; reason: "unknown_distance" };
+  | { kind: "quote"; reason: "unknown_distance" | "custom_trip" };
+
+/** The "Anywhere else" destination button (Grand Canyon, Orlando, New York…). Always a personal quote. */
+export const OTHER_DESTINATION = "other";
 
 const round = (n: number) => Math.round(n / PRICING.roundTo) * PRICING.roundTo;
 const ok = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
@@ -78,6 +81,9 @@ export function calculatePrice(input: PriceInput): PriceResult {
     lines.push({ key: "hourly", amount: hours * rate, detail: `${hours}×${rate}` });
     method = "hourly";
   } else {
+    // "Anywhere else" trips and very long trips are priced personally by A.T.
+    if (input.destinationId === OTHER_DESTINATION) return { kind: "quote", reason: "custom_trip" };
+    if (typeof input.miles === "number" && input.miles > LOCAL_PRICING.maxAutoPriceMiles) return { kind: "quote", reason: "custom_trip" };
     const leg = oneWayPrice(input.vehicle, input.miles, input.destinationId, input.loopMiles);
     if (!leg) return { kind: "quote", reason: "unknown_distance" };
     method = leg.method;

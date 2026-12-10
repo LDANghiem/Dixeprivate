@@ -1,6 +1,7 @@
 // bookings.ts — src/lib/bookings.ts
 // Server-side booking helpers: types, Stripe checkout, text messages.
-import { BUSINESS, VEHICLES } from "@/config/business";
+import { BUSINESS } from "@/config/business";
+import { vehicleLabel } from "@/config/fleet";
 import { money } from "@/lib/pricing";
 import { stripe } from "@/lib/server";
 
@@ -42,8 +43,7 @@ export type BookingRow = {
 export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 
 export function vehicleName(id: string, lang: "vi" | "en" = "en") {
-  const v = VEHICLES.find((x) => x.id === id);
-  return v ? v[lang] : id;
+  return vehicleLabel(id, lang);
 }
 
 export function tripSummary(b: BookingRow): string {

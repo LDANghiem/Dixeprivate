@@ -12,4 +12,6 @@ export const LOCAL_PRICING = {
   // Empty driving to the pickup and back home that is included in local prices.
   // Extra empty miles beyond this are charged at the normal per-mile rate in business.ts.
   includedEmptyMiles: 30,
+  // Trips longer than this (one way) are quoted by A.T. instead of priced automatically.
+  maxAutoPriceMiles: 450,
 };

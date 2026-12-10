@@ -1,8 +1,10 @@
 // route.ts — src/app/api/bookings/route.ts
 // Creates a booking. The price is recalculated here; the browser's number is never trusted.
 import { NextResponse } from "next/server";
-import { BUSINESS, VEHICLES, DESTINATIONS, type VehicleId } from "@/config/business";
-import { calculatePrice, type TripType } from "@/lib/pricing";
+import { BUSINESS, DESTINATIONS, type VehicleId } from "@/config/business";
+import { calculatePrice, OTHER_DESTINATION, type TripType } from "@/lib/pricing";
+import { FLEET, isActiveVehicle } from "@/config/fleet";
+import { fits } from "@/lib/availability";
 import { hasNotice } from "@/lib/time";
 import { supabase, routeMiles, cardEnabled, sendSms, toE164, newBookingCode } from "@/lib/server";
 import { createCheckout, ownerAlert, type BookingRow } from "@/lib/bookings";
@@ -47,11 +49,12 @@ export async function POST(req: Request) {
 
   const lang = b.lang === "en" ? "en" : "vi";
   const tripType: TripType = ["oneway", "roundtrip", "hourly"].includes(b.tripType) ? b.tripType : "oneway";
-  const vehicle: VehicleId = VEHICLES.some((v) => v.id === b.vehicle) ? b.vehicle : "sedan";
+  const vehicle = b.vehicle as VehicleId;
   const pickup = clip(b.pickup);
   const dropoff = clip(b.dropoff);
   const stops = (Array.isArray(b.stops) ? b.stops : []).map((s) => clip(s)).filter(Boolean).slice(0, 3);
-  const destinationId = DESTINATIONS.some((d) => d.id === b.destinationId) ? b.destinationId! : null;
+  const destinationId =
+    b.destinationId === OTHER_DESTINATION || DESTINATIONS.some((d) => d.id === b.destinationId) ? b.destinationId! : null;
   const date = clip(b.date, 10), time = clip(b.time, 5);
   const name = clip(b.name, 120), phone = clip(b.phone, 30);
   const payment = (["card", "zelle", "venmo"] as const).includes(b.payment) ? b.payment : "zelle";
@@ -64,6 +67,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "return" }, { status: 422 });
   if (!name || phone.replace(/\D/g, "").length < 10) return NextResponse.json({ error: "contact" }, { status: 422 });
   if (payment === "card" && !cardEnabled()) return NextResponse.json({ error: "card_disabled" }, { status: 422 });
+  if (!isActiveVehicle(vehicle)) return NextResponse.json({ error: "vehicle" }, { status: 422 });
 
   // Price (server-side)
   const { miles, loopMiles } = tripType === "hourly" ? { miles: null, loopMiles: null } : await routeMiles(BUSINESS.baseAddress, [pickup, ...stops, dropoff]);
@@ -106,6 +110,17 @@ export async function POST(req: Request) {
     price_lines: price.kind === "price" ? price.lines : null,
     payment_method: payment,
   };
+
+  // Is the car free? (fails open if the check itself errors)
+  if (FLEET.checkAvailability) {
+    let ok = true;
+    try {
+      ok = await fits(row, vehicle);
+    } catch (e) {
+      console.error("[bookings] availability check failed", e);
+    }
+    if (!ok) return NextResponse.json({ error: "slot_taken" }, { status: 409 });
+  }
 
   const { data, error } = await supabase().from("bookings").insert(row).select().single<BookingRow>();
   if (error || !data) {

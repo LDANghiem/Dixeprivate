@@ -135,3 +135,18 @@ textarea.in { height: 84px; padding: 10px 12px; resize: vertical; }
 /* Admin QR */
 .qrbox { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
 .qrbox img { width: 168px; height: 168px; border: 1px solid var(--soft); border-radius: 12px; background: #fff; }
+
+/* Pickup time slots */
+.slots { display: flex; flex-direction: column; gap: 10px; }
+.slots-hd { display: flex; justify-content: space-between; align-items: baseline; }
+.slots-picked { font-size: 14px; font-weight: 700; color: var(--teal); }
+.slots-grp { display: flex; flex-direction: column; gap: 6px; }
+.slots-name { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.slots-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.slot { min-height: 44px; border: 1px solid var(--line); background: #fff; border-radius: 10px; font-weight: 600; font-size: 14px; color: var(--ink); cursor: pointer; padding: 4px; white-space: nowrap; }
+.slot.on { border: 2px solid var(--teal); background: var(--tealSoft); color: var(--teal); }
+.slot:disabled { background: var(--soft); color: #a7afb5; border-color: var(--soft); cursor: not-allowed; }
+.slot.booked:disabled { text-decoration: line-through; }
+.slot:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+@media (min-width: 420px) { .slots-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.chip-other { border-style: dashed; }
