@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "DiXe · Đi xe riêng",
     short_name: "DiXe",
-    description: "Đặt xe riêng với tài xế nói tiếng Việt · Private rides with Vietnamese-speaking chauffeurs",
+    description: "Đặt xe riêng với chauffeur nói tiếng Việt · Private rides with Vietnamese-speaking chauffeurs",
     start_url: "/?source=app",
     scope: "/",
     display: "standalone",

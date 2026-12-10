@@ -8,7 +8,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "DiXe · Đi xe riêng. Trọn đường an tâm.",
-  description: "DiXe — xe riêng với tài xế nói tiếng Việt tại Orange County và khắp California. Private rides with Vietnamese-speaking chauffeurs.",
+  description: "DiXe — xe riêng với chauffeur nói tiếng Việt tại Orange County và khắp California. Private rides with Vietnamese-speaking chauffeurs.",
   applicationName: "DiXe",
   appleWebApp: { capable: true, title: "DiXe", statusBarStyle: "black" },
 };

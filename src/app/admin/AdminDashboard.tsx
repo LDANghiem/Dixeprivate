@@ -127,7 +127,7 @@ function BookingCard({
         )}
         {(b.status === "paid" || b.status === "awaiting_payment") && (
           <>
-            <input className="in" style={{ width: 260 }} placeholder="Tài xế, số ĐT · Driver, phone" value={note} onChange={(e) => setNote(e.target.value)} />
+            <input className="in" style={{ width: 260 }} placeholder="Chauffeur, số ĐT · Driver, phone" value={note} onChange={(e) => setNote(e.target.value)} />
             {smsAuto ? (
               <button className="btn sm" disabled={busy} onClick={() => run({ status: "confirmed", adminNote: note, notifyCustomer: true })}>Xác nhận & nhắn khách · Confirm & text</button>
             ) : (

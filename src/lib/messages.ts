@@ -63,7 +63,7 @@ export function confirmMessage(b: MsgBooking): { subject: string; text: string }
   const vi = b.lang === "vi";
   const hi = vi ? `Chào anh/chị ${firstName(b.customer_name, b.lang)},` : `Hi ${firstName(b.customer_name, b.lang)},`;
   const lead = vi ? `${BUSINESS.name} xác nhận chuyến xe của anh/chị:` : `${BUSINESS.name} has confirmed your ride:`;
-  const driver = b.admin_note ? [`${vi ? "Tài xế" : "Driver"}: ${b.admin_note}`] : [];
+  const driver = b.admin_note ? [`Chauffeur: ${b.admin_note}`] : [];
   const end = vi
     ? `Cần thay đổi gì, gọi hoặc nhắn ${BUSINESS.phoneDisplay}. Cảm ơn anh/chị!`
     : `Need to change anything? Call or text ${BUSINESS.phoneDisplay}. Thank you!`;
@@ -97,7 +97,7 @@ export function receivedMessage(b: MsgBooking, siteUrl: string): { subject: stri
   if (b.status === "quote_requested")
     next = vi ? "Chúng tôi sẽ nhắn giá trọn gói trong vòng 1 giờ." : "We'll send your all-in price within 1 hour.";
   else if (b.status === "paid" || b.status === "confirmed")
-    next = vi ? "Đã nhận thanh toán. Chúng tôi sẽ gửi thông tin tài xế trước chuyến đi." : "Payment received. We'll send your driver's details before the trip.";
+    next = vi ? "Đã nhận thanh toán. Chúng tôi sẽ gửi thông tin chauffeur trước chuyến đi." : "Payment received. We'll send your chauffeur's details before the trip.";
   else
     next = vi
       ? `Chuyến xe được giữ khi chúng tôi nhận được tiền. Thanh toán tại: ${link}`
