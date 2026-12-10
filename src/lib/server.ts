@@ -100,6 +100,8 @@ export async function routeMiles(base: string, addresses: string[]): Promise<{ m
 }
 
 /* ---------- SMS via Twilio (fail-open: never blocks a booking) ---------- */
+export const twilioEnabled = () =>
+  Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER);
 export async function sendSms(to: string, body: string): Promise<void> {
   const sid = process.env.TWILIO_ACCOUNT_SID, token = process.env.TWILIO_AUTH_TOKEN, from = process.env.TWILIO_FROM_NUMBER;
   if (!sid || !token || !from || !to) return;

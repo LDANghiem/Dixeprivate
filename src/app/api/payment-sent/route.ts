@@ -3,6 +3,7 @@
 import { NextResponse } from "next/server";
 import { BUSINESS } from "@/config/business";
 import { supabase, sendSms } from "@/lib/server";
+import { emailOwner } from "@/lib/email";
 import type { BookingRow } from "@/lib/bookings";
 import { money } from "@/lib/pricing";
 
@@ -18,6 +19,10 @@ export async function POST(req: Request) {
     .select()
     .maybeSingle<BookingRow>();
   if (data) {
+    await emailOwner(
+      `Khách báo đã chuyển tiền · Payment sent ${data.code}`,
+      `${data.customer_name} says they sent ${money((data.price_cents ?? 0) / 100)} by ${pm.toUpperCase()} (note ${data.code}).\nCheck your ${pm === "venmo" ? "Venmo" : "bank"} app, then tap "Mark paid" in /admin.`
+    );
     await sendSms(
       process.env.OWNER_PHONE || BUSINESS.phone,
       `${data.code}: ${data.customer_name} says they sent ${money((data.price_cents ?? 0) / 100)} by ${pm.toUpperCase()}. Check and confirm in /admin.`

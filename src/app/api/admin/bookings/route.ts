@@ -2,7 +2,9 @@
 // Admin: list bookings (GET) and update one (PATCH): set a quote price, mark paid, confirm, cancel.
 import { NextResponse } from "next/server";
 import { isAdmin, supabase, sendSms } from "@/lib/server";
-import { customerConfirmText, customerQuoteText, type BookingRow } from "@/lib/bookings";
+import { customerConfirmText, customerQuoteText, siteUrl, type BookingRow } from "@/lib/bookings";
+import { sendEmail } from "@/lib/email";
+import { confirmMessage, quoteMessage } from "@/lib/messages";
 import { localNow } from "@/lib/time";
 
 const STATUSES = ["quote_requested", "awaiting_payment", "paid", "confirmed", "completed", "cancelled"] as const;
@@ -43,8 +45,14 @@ export async function PATCH(req: Request) {
   if (error || !data) return NextResponse.json({ error: "server" }, { status: 500 });
 
   if (b.notifyCustomer) {
-    if (patch.price_cents && data.status === "awaiting_payment") await sendSms(data.customer_phone, customerQuoteText(data));
-    else if (data.status === "confirmed") await sendSms(data.customer_phone, customerConfirmText(data));
+    // Email goes out automatically; text only when Twilio is connected (otherwise A.T. sends it from his phone).
+    if (patch.price_cents && data.status === "awaiting_payment") {
+      await sendEmail(data.customer_email, quoteMessage(data, siteUrl()));
+      await sendSms(data.customer_phone, customerQuoteText(data));
+    } else if (data.status === "confirmed") {
+      await sendEmail(data.customer_email, confirmMessage(data));
+      await sendSms(data.customer_phone, customerConfirmText(data));
+    }
   }
   return NextResponse.json({ booking: data });
 }

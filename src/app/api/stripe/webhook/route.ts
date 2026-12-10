@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { BUSINESS } from "@/config/business";
 import { stripe, supabase, sendSms } from "@/lib/server";
+import { emailOwner } from "@/lib/email";
 import type { BookingRow } from "@/lib/bookings";
 
 export async function POST(req: Request) {
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
         .in("status", ["awaiting_payment", "quote_requested"])
         .select()
         .maybeSingle<BookingRow>();
+      if (data) await emailOwner(`Đã thanh toán thẻ · Paid by card ${data.code}`, `${data.customer_name} paid by card for ${data.code} (${data.pickup_date} ${data.pickup_time}).\nConfirm the driver in /admin.`);
       if (data) await sendSms(process.env.OWNER_PHONE || BUSINESS.phone, `PAID by card: ${data.code} · ${data.customer_name}. Confirm the driver in /admin.`);
     }
   }

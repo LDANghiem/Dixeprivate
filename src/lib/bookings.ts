@@ -1,9 +1,10 @@
 // bookings.ts — src/lib/bookings.ts
-// Server-side booking helpers: types, Stripe checkout, text messages.
+// Server-side booking helpers: types, Stripe checkout, owner alerts.
 import { BUSINESS } from "@/config/business";
 import { vehicleLabel } from "@/config/fleet";
 import { money } from "@/lib/pricing";
 import { stripe } from "@/lib/server";
+import { confirmMessage, quoteMessage } from "@/lib/messages";
 
 export type BookingRow = {
   id: string;
@@ -90,18 +91,9 @@ export function ownerAlert(b: BookingRow): string {
 }
 
 export function customerConfirmText(b: BookingRow): string {
-  const vi = b.lang === "vi";
-  const note = b.admin_note ? `\n${b.admin_note}` : "";
-  return vi
-    ? `${BUSINESS.name}: Đã xác nhận chuyến ${b.code} lúc ${b.pickup_time} ngày ${b.pickup_date}.${note}\nCần giúp: ${BUSINESS.phoneDisplay}`
-    : `${BUSINESS.name}: Your ride ${b.code} on ${b.pickup_date} at ${b.pickup_time} is confirmed.${note}\nQuestions: ${BUSINESS.phoneDisplay}`;
+  return confirmMessage(b).text;
 }
 
 export function customerQuoteText(b: BookingRow): string {
-  const vi = b.lang === "vi";
-  const price = money((b.price_cents ?? 0) / 100);
-  const link = `${siteUrl()}/pay/${b.code}`;
-  return vi
-    ? `${BUSINESS.name}: Giá chuyến ${b.code} là ${price}. Thanh toán để giữ chỗ: ${link}`
-    : `${BUSINESS.name}: Your price for ${b.code} is ${price}. Pay to hold your ride: ${link}`;
+  return quoteMessage(b, siteUrl()).text;
 }

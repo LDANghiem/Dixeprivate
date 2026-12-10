@@ -1,10 +1,13 @@
 // AdminDashboard.tsx — src/app/admin/AdminDashboard.tsx
-// Lists bookings and lets A.T. quote, mark paid, confirm (texts the customer), complete or cancel.
+// Lists bookings and lets A.T. quote, mark paid, confirm, complete or cancel.
+// Without Twilio, "Send price" and "Confirm & text" open A.T.'s own Messages app with the text written for him.
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { DESTINATIONS, VEHICLES } from "@/config/business";
 import { money } from "@/lib/pricing";
 import type { BookingRow } from "@/lib/bookings";
+import { confirmMessage, quoteMessage, smsLink } from "@/lib/messages";
+import { vehicleLabel } from "@/config/fleet";
 import QRCode from "qrcode";
 
 const STATUS_LABEL: Record<BookingRow["status"], string> = {
@@ -16,7 +19,7 @@ const STATUS_LABEL: Record<BookingRow["status"], string> = {
   cancelled: "Đã huỷ · Cancelled",
 };
 
-export default function AdminDashboard() {
+export default function AdminDashboard({ smsAuto = false }: { smsAuto?: boolean }) {
   const [view, setView] = useState<"upcoming" | "all">("upcoming");
   const [rows, setRows] = useState<BookingRow[] | null>(null);
   const [error, setError] = useState("");
@@ -52,18 +55,42 @@ export default function AdminDashboard() {
       <LinkMaker />
       {error && <p className="err" role="alert">{error}</p>}
       {!rows ? <p className="note">Đang tải… · Loading…</p> : rows.length === 0 ? <p className="note">Chưa có chuyến nào · No bookings yet.</p> : (
-        <div className="blist">{rows.map((b) => <BookingCard key={b.id} b={b} onUpdate={update} />)}</div>
+        <div className="blist">{rows.map((b) => <BookingCard key={b.id} b={b} onUpdate={update} onReload={load} smsAuto={smsAuto} />)}</div>
       )}
     </div>
   );
 }
 
-function BookingCard({ b, onUpdate }: { b: BookingRow; onUpdate: (id: string, body: Record<string, unknown>) => Promise<void> }) {
+function BookingCard({
+  b,
+  onUpdate,
+  onReload,
+  smsAuto,
+}: {
+  b: BookingRow;
+  onUpdate: (id: string, body: Record<string, unknown>) => Promise<void>;
+  onReload: () => void;
+  smsAuto: boolean;
+}) {
   const [price, setPrice] = useState("");
   const [note, setNote] = useState(b.admin_note ?? "");
   const [busy, setBusy] = useState(false);
   const run = async (body: Record<string, unknown>) => { setBusy(true); await onUpdate(b.id, body); setBusy(false); };
-  const vehicle = VEHICLES.find((v) => v.id === b.vehicle)?.en ?? b.vehicle;
+  // Save in the background while the phone switches to the Messages app (keepalive lets it finish).
+  const saveThenText = (body: Record<string, unknown>) => {
+    fetch("/api/admin/bookings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: b.id, ...body }),
+      keepalive: true,
+    }).finally(() => setTimeout(onReload, 800));
+  };
+  const [origin, setOrigin] = useState("");
+  useEffect(() => { setOrigin(window.location.origin); }, []);
+  const priceNum = Number(price);
+  const quoteSms = smsLink(b.customer_phone, quoteMessage({ ...b, status: "awaiting_payment", price_cents: Math.round(priceNum * 100) }, origin).text);
+  const confirmSms = smsLink(b.customer_phone, confirmMessage({ ...b, status: "confirmed", admin_note: note }).text);
+  const vehicle = vehicleLabel(b.vehicle, "en");
   const route = b.trip_type === "hourly" ? `${b.pickup} · ${b.hours}h` : [b.pickup, ...(b.stops ?? []), b.dropoff].filter(Boolean).join(" → ");
 
   return (
@@ -88,7 +115,11 @@ function BookingCard({ b, onUpdate }: { b: BookingRow; onUpdate: (id: string, bo
         {b.status === "quote_requested" && (
           <>
             <input className="in" type="number" inputMode="decimal" placeholder="Giá $ · Price" value={price} onChange={(e) => setPrice(e.target.value)} />
-            <button className="btn sm" disabled={busy || !(Number(price) > 0)} onClick={() => run({ price: Number(price), notifyCustomer: true })}>Gửi giá · Send price</button>
+            {smsAuto || !(priceNum > 0) ? (
+              <button className="btn sm" disabled={busy || !(priceNum > 0)} onClick={() => run({ price: priceNum, notifyCustomer: true })}>Gửi giá · Send price</button>
+            ) : (
+              <a className="btn sm" href={quoteSms} onClick={() => saveThenText({ price: priceNum, notifyCustomer: true })}>Gửi giá qua tin nhắn · Text price</a>
+            )}
           </>
         )}
         {b.status === "awaiting_payment" && (
@@ -97,10 +128,17 @@ function BookingCard({ b, onUpdate }: { b: BookingRow; onUpdate: (id: string, bo
         {(b.status === "paid" || b.status === "awaiting_payment") && (
           <>
             <input className="in" style={{ width: 260 }} placeholder="Tài xế, số ĐT · Driver, phone" value={note} onChange={(e) => setNote(e.target.value)} />
-            <button className="btn sm" disabled={busy} onClick={() => run({ status: "confirmed", adminNote: note, notifyCustomer: true })}>Xác nhận & nhắn khách · Confirm & text</button>
+            {smsAuto ? (
+              <button className="btn sm" disabled={busy} onClick={() => run({ status: "confirmed", adminNote: note, notifyCustomer: true })}>Xác nhận & nhắn khách · Confirm & text</button>
+            ) : (
+              <a className="btn sm" href={confirmSms} onClick={() => saveThenText({ status: "confirmed", adminNote: note, notifyCustomer: true })}>Xác nhận & nhắn khách · Confirm & text</a>
+            )}
           </>
         )}
         {b.status === "confirmed" && <button className="btn ghost sm" disabled={busy} onClick={() => run({ status: "completed" })}>Hoàn tất · Complete</button>}
+        {b.status === "confirmed" && !smsAuto && (
+          <a className="btn ghost sm" href={smsLink(b.customer_phone, confirmMessage(b).text)}>Nhắn lại xác nhận · Text confirmation again</a>
+        )}
         {!["cancelled", "completed"].includes(b.status) && (
           <button className="btn ghost sm" disabled={busy} onClick={() => { if (window.confirm(`Huỷ ${b.code}? · Cancel ${b.code}?`)) run({ status: "cancelled" }); }}>Huỷ · Cancel</button>
         )}

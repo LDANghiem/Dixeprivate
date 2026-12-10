@@ -7,7 +7,9 @@ import { FLEET, isActiveVehicle } from "@/config/fleet";
 import { fits } from "@/lib/availability";
 import { hasNotice } from "@/lib/time";
 import { supabase, routeMiles, cardEnabled, sendSms, toE164, newBookingCode } from "@/lib/server";
-import { createCheckout, ownerAlert, type BookingRow } from "@/lib/bookings";
+import { createCheckout, ownerAlert, siteUrl, type BookingRow } from "@/lib/bookings";
+import { sendEmail, emailOwner } from "@/lib/email";
+import { receivedMessage } from "@/lib/messages";
 
 type Body = {
   lang?: "vi" | "en";
@@ -130,6 +132,13 @@ export async function POST(req: Request) {
 
   // Tell A.T. (fail-open)
   await sendSms(process.env.OWNER_PHONE || BUSINESS.phone, ownerAlert(data));
+  // Email A.T. about the new booking (fail-open)
+  await emailOwner(
+    `${data.status === "quote_requested" ? "Cần báo giá · Quote needed" : "Đặt xe mới · New booking"} ${data.code} · ${data.pickup_date} ${data.pickup_time}`,
+    ownerAlert(data)
+  );
+  // Email the customer a booking receipt (fail-open)
+  await sendEmail(data.customer_email, receivedMessage(data, siteUrl()));
 
   let checkoutUrl: string | null = null;
   if (data.status === "awaiting_payment" && payment === "card") {
