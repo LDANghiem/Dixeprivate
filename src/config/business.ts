@@ -21,8 +21,8 @@ export const BUSINESS = {
 };
 
 export const PAYMENTS = {
-  zelle: { enabled: true, name: "DiXe", handle: "(714) 746-4896", qrImage: "/zelle-qr.png" },
-  venmo: { enabled: true, username: "DiXe-Private" }, // put A.T.'s real Venmo username here
+  zelle: { enabled: true, name: "Thanh Luu", handle: "(714) 746-4896", qrImage: "/zelle-qr.png" },
+  venmo: { enabled: true, username: "dixeprivate" }, // Venmo Business profile "Dixeprivate" (@dixeprivate)
   // Card payment shows only when STRIPE_SECRET_KEY is set.
 };
 
