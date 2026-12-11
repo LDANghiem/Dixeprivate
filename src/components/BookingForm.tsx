@@ -96,6 +96,21 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
     return loop ? Math.max(60, Math.round((loop / FLEET.averageMph) * 60)) : 60;
   }, [trip, hours, destId, loopMiles, miles]);
 
+  // The fixed-fare list on the home page asks the form to select a destination.
+  useEffect(() => {
+    const onDest = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (!id) return;
+      setDestId(id);
+      if (trip === "hourly") setTrip("oneway");
+      if (id === OTHER_DESTINATION) { setDropoff(""); return; }
+      const d = DESTINATIONS.find((x) => x.id === id);
+      if (d) setDropoff(d.address);
+    };
+    window.addEventListener("dixe:dest", onDest);
+    return () => window.removeEventListener("dixe:dest", onDest);
+  }, [trip]);
+
   function pickDest(id: string) {
     if (destId === id) { setDestId(null); setDropoff(""); return; }
     setDestId(id);
@@ -168,7 +183,7 @@ export default function BookingForm({ prefill, cardEnabled, mapsEnabled }: { pre
   }
 
   return (
-    <Shell lang={lang} onLang={setLang} title={t.title} hello={hello}>
+    <Shell lang={lang} onLang={setLang} title={t.title} hello={hello} home>
         {/* 1 · Trip */}
         <section className="card">
           <h2><span className="num">1</span>{t.s1}</h2>

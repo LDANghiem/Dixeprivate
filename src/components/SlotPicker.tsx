@@ -32,12 +32,14 @@ export default function SlotPicker({
   const t = T[lang].slots;
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [period, setPeriod] = useState<number | null>(null);
 
   useEffect(() => {
     if (!date) return;
     const ctrl = new AbortController();
     setSlots(null);
     setFailed(false);
+    setPeriod(null);
     fetch(`/api/availability?date=${date}&vehicle=${vehicle}&minutes=${tripMinutes}`, { signal: ctrl.signal, cache: "no-store" })
       .then((r) => r.json())
       .then((d: { slots?: Slot[] }) => {
@@ -66,6 +68,17 @@ export default function SlotPicker({
     { name: t.evening, from: 17, to: 24 },
   ];
   const anyOpen = slots?.some((s) => s.available);
+  const hourOf = (x: string) => Number(x.slice(0, 2));
+  const inGroup = (x: string, g: { from: number; to: number }) => hourOf(x) >= g.from && hourOf(x) < g.to;
+  // Show one part of the day at a time: the chosen time's, else the first with an open time.
+  const autoPeriod = (() => {
+    if (!slots) return 0;
+    const byValue = value ? groups.findIndex((g) => inGroup(value, g)) : -1;
+    if (byValue >= 0) return byValue;
+    const open = groups.findIndex((g) => slots.some((s) => s.available && inGroup(s.time, g)));
+    return open >= 0 ? open : 0;
+  })();
+  const active = period ?? autoPeriod;
 
   return (
     <div className="slots" role="group" aria-label={T[lang].time}>
@@ -78,33 +91,33 @@ export default function SlotPicker({
       ) : !anyOpen ? (
         <div className="warnbox">{t.full}</div>
       ) : (
-        groups.map((g) => {
-          const list = slots.filter((s) => {
-            const h = Number(s.time.slice(0, 2));
-            return h >= g.from && h < g.to;
-          });
-          if (!list.length) return null;
-          return (
-            <div key={g.name} className="slots-grp">
-              <p className="slots-name">{g.name}</p>
-              <div className="slots-grid">
-                {list.map((s) => (
-                  <button
-                    key={s.time}
-                    type="button"
-                    className={"slot" + (value === s.time ? " on" : "") + (s.booked ? " booked" : "")}
-                    disabled={!s.available}
-                    aria-pressed={value === s.time}
-                    title={s.booked ? t.booked : !s.available ? t.unavailable : undefined}
-                    onClick={() => onChange(s.time)}
-                  >
-                    {label(s.time, lang)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
-        })
+        <>
+          <div className="slot-tabs" role="tablist">
+            {groups.map((g, i) => {
+              const open = slots.filter((s) => s.available && inGroup(s.time, g)).length;
+              return (
+                <button key={g.name} type="button" role="tab" aria-selected={active === i} className={"slot-tab" + (active === i ? " on" : "")} onClick={() => setPeriod(i)}>
+                  {g.name}<small>{open}</small>
+                </button>
+              );
+            })}
+          </div>
+          <div className="slots-grid">
+            {slots.filter((s) => inGroup(s.time, groups[active])).map((s) => (
+              <button
+                key={s.time}
+                type="button"
+                className={"slot" + (value === s.time ? " on" : "") + (s.booked ? " booked" : "")}
+                disabled={!s.available}
+                aria-pressed={value === s.time}
+                title={s.booked ? t.booked : !s.available ? t.unavailable : undefined}
+                onClick={() => onChange(s.time)}
+              >
+                {label(s.time, lang)}
+              </button>
+            ))}
+          </div>
+        </>
       )}
       {slots && anyOpen && <p className="note">{t.hint}</p>}
     </div>
